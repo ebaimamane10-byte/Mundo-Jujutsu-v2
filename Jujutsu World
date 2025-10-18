@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jujutsu RPG</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05060a; --card:#0f1720; --accent:#0aa6ff; --accent2:#ff345e; --muted:#98a0aa;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,sans-serif;background:linear-gradient(180deg,#02040a,#071226);color:#e6eef6;}
+.wrap{max-width:1150px;margin:20px auto;padding:18px}
+.card{background:linear-gradient(180deg,var(--card),#071226);padding:16px;border-radius:var(--radius);margin-bottom:12px;box-shadow:0 6px 30px rgba(0,0,0,0.6);}
+input,select,button{font-family:inherit;font-size:14px}
+input[type=text], input[type=password]{width:100%;padding:10px;margin-bottom:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.05);background:transparent;color:#fff;}
+button{padding:8px 12px;border:none;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#061022;font-weight:700;cursor:pointer;}
+.small{font-size:12px;color:var(--muted);}
+h2,h3{margin:0 0 6px 0}
+.status-bar{height:14px;background:rgba(255,255,255,0.1);border-radius:999px;margin-top:4px;overflow:hidden;}
+.status-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width 0.5s;}
+.flex{display:flex;gap:8px;align-items:center;}
+.flex-space{display:flex;justify-content:space-between;align-items:center;}
+table{width:100%;border-collapse:collapse;}
+th,td{padding:6px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.1);}
+.message{margin-bottom:6px;padding:8px;border-radius:8px;max-width:80%;}
+.message.self{background:var(--accent);color:#061022;margin-left:auto;}
+.message.other{background:rgba(255,255,255,0.06);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- LOGIN -->
+<div class="card" id="loginCard">
+  <h2>Login / Registro</h2>
+  <input type="text" id="username" placeholder="Nome de usuário">
+  <input type="password" id="password" placeholder="Senha simples">
+  <input type="file" id="profileImg" accept="image/*">
+  <div class="flex">
+    <button id="btnRegister">Criar Conta</button>
+    <button id="btnLogin">Entrar</button>
+  </div>
+</div>
+
+<!-- PERFIL -->
+<div class="card" id="profileCard" style="display:none;">
+  <h2>Perfil de <span id="pName">---</span></h2>
+  <img id="pImg" src="" alt="Foto de perfil" width="100" height="100" style="border-radius:50%;margin-bottom:8px;">
+  <div class="flex-space">
+    <div>
+      <p class="small">Nível: <span id="pLevel">1</span></p>
+      <p class="small">Rank: <span id="pRank">E</span></p>
+    </div>
+    <div>
+      <p class="small">Moedas: <span id="pCoins">0</span></p>
+      <p class="small">XP: <span id="pXP">0</span>/2000</p>
+    </div>
+  </div>
+  <div>
+    <p class="small">HP</p>
+    <div class="status-bar"><div id="hpBar" class="status-fill"></div></div>
+    <p class="small">Energia</p>
+    <div class="status-bar"><div id="energyBar" class="status-fill"></div></div>
+  </div>
+  <div class="flex-space" style="margin-top:8px;flex-wrap:wrap;gap:6px;">
+    <button id="btnLogout">Sair</button>
+    <button id="btnMission">Missões</button>
+    <button id="btnShop">Loja</button>
+    <button id="btnMiniGame">MiniJogo</button>
+    <button id="btnGacha">Gacha</button>
+    <button id="btnChat">Chat</button>
+  </div>
+</div>
+
+<!-- LOJA -->
+<div class="card" id="shopCard" style="display:none;">
+  <h2>Loja</h2>
+  <table>
+    <tr><th>Item</th><th>Preço XP</th><th>Preço Moedas</th><th>Ação</th></tr>
+    <tr><td>Recuperar 50 HP</td><td>50</td><td>20</td><td><button class="buyItem" data-type="hp" data-value="50">Comprar</button></td></tr>
+    <tr><td>Recuperar 50 Energia</td><td>50</td><td>20</td><td><button class="buyItem" data-type="energy" data-value="50">Comprar</button></td></tr>
+    <tr><td>Ganhar 100 XP</td><td>100</td><td>50</td><td><button class="buyItem" data-type="xp" data-value="100">Comprar</button></td></tr>
+    <tr><td>Moedas Aleatórias</td><td>150</td><td>0</td><td><button class="buyItem" data-type="coins" data-value="50">Comprar</button></td></tr>
+  </table>
+  <button id="btnBackProfile" style="margin-top:8px;">Voltar</button>
+</div>
+
+<!-- MISSÕES -->
+<div class="card" id="missionCard" style="display:none;">
+  <h2>Missões Diárias</h2>
+  <p class="small">Complete as 4 missões diárias para ganhar 100 XP.</p>
+  <div id="missionsList"></div>
+  <button id="btnBackProfile2" style="margin-top:8px;">Voltar</button>
+</div>
+
+<!-- MINI JOGO -->
+<div class="card" id="miniGameCard" style="display:none;">
+  <h2>MiniJogo: Coletar Moedas</h2>
+  <p class="small">Clique para coletar moedas! Cada clique dá 10 moedas, máximo 10 cliques.</p>
+  <button id="btnCollectCoin">Coletar Moeda</button>
+  <p class="small">Cliques restantes: <span id="clicksLeft">10</span></p>
+  <button id="btnBackProfile3" style="margin-top:8px;">Voltar</button>
+</div>
+
+<!-- GACHA -->
+<div class="card" id="gachaCard" style="display:none;">
+  <h2>Gacha</h2>
+  <p class="small">Gaste 20 moedas para tentar a sorte e ganhar XP, HP ou Energia aleatória!</p>
+  <button id="btnGachaSpin">Girar Gacha</button>
+  <p class="small" id="gachaResult"></p>
+  <button id="btnBackProfile4" style="margin-top:8px;">Voltar</button>
+</div>
+
+<!-- CHAT -->
+<div class="card" id="chatCard" style="display:none;">
+  <h2>Chat Global 💬</h2>
+  <div id="chatBox" style="height:300px;overflow-y:auto;border:1px solid rgba(255,255,255,0.1);padding:8px;border-radius:8px;margin-bottom:8px;background:rgba(255,255,255,0.03);"></div>
+  <div class="flex">
+    <input type="text" id="chatInput" placeholder="Digite uma mensagem..." style="flex:1;">
+    <button id="sendMsg">Enviar</button>
+  </div>
+  <button id="btnBackProfile5" style="margin-top:8px;">Voltar</button>
+</div>
+
+<script>
+// --------------------- USUÁRIO ---------------------
+const DB_KEY = 'dj_users_v4';
+let currentUser = null;
+
+function loadUsers(){ return JSON.parse(localStorage.getItem(DB_KEY) || '{}'); }
+function saveUsers(u){ localStorage.setItem(DB_KEY, JSON.stringify(u)); }
+
+function registerUser(){
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value.trim();
+  const imgInput = document.getElementById('profileImg');
+  if(!u || !p){ alert('Preencha usuário e senha'); return; }
+  let users = loadUsers();
+  if(users[u]){ alert('Usuário já existe'); return; }
+  if(imgInput.files && imgInput.files[0]){
+    let reader = new FileReader();
+    reader.onload = function(e){
+      users[u] = { user:u, pass:p, xp:0, level:1, rank:'E', coins:0, hp:200, maxHp:200, energy:300, maxEnergy:300, img:e.target.result, missions:[], gachaUsed:false };
+      saveUsers(users);
+      alert('Conta criada! Faça login.');
+    }
+    reader.readAsDataURL(imgInput.files[0]);
+  } else {
+    users[u] = { user:u, pass:p, xp:0, level:1, rank:'E', coins:0, hp:200, maxHp:200, energy:300, maxEnergy:300, img:'', missions:[], gachaUsed:false };
+    saveUsers(users);
+    alert('Conta criada! Faça login.');
+  }
+}
+
+function loginUser(){
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value.trim();
+  let users = loadUsers();
+  if(!users[u] || users[u].pass !== p){ alert('Usuário ou senha inválidos'); return; }
+  currentUser = users[u];
+  showProfile();
+}
+
+function hideAllCards(){ document.querySelectorAll('.card').forEach(c=>c.style.display='none'); }
+
+function showProfile(){
+  hideAllCards();
+  document.getElementById('profileCard').style.display='block';
+  updateProfileUI();
+}
+
+function logoutUser(){
+  currentUser = null;
+  hideAllCards();
+  document.getElementById('loginCard').style.display='block';
+}
+
+function updateProfileUI(){
+  if(!currentUser) return;
+  document.getElementById('pName').innerText = currentUser.user;
+  document.getElementById('pLevel').innerText = currentUser.level;
+  document.getElementById('pRank').innerText = currentUser.rank;
+  document.getElementById('pXP').innerText = currentUser.xp + '/2000';
+  document.getElementById('pCoins').innerText = currentUser.coins;
+  document.getElementById('pImg').src = currentUser.img || 'https://via.placeholder.com/100';
+  document.getElementById('hpBar').style.width = (currentUser.hp/currentUser.maxHp*100) + '%';
+  document.getElementById('energyBar').style.width = (currentUser.energy/currentUser.maxEnergy*100) + '%';
+}
+
+// --------------------- LOJA ---------------------
+function buyItem(e){
+  if(!currentUser){ alert('Faça login'); return; }
+  const row = e.target.closest('tr');
+  const type = e.target.dataset.type;
+  const value = parseInt(e.target.dataset.value) || 0;
+  // preço XP está na coluna 1, preço moedas na coluna 2
+  let priceXP = parseInt(row.children[1].innerText) || 0;
+  let priceCoins = parseInt(row.children[2].innerText) || 0;
+
+  if(currentUser.coins < priceCoins){ alert('Moedas insuficientes!'); return; }
+  if(currentUser.xp < priceXP){ alert('XP insuficiente!'); return; }
+
+  // desconta o preço
+  currentUser.coins -= priceCoins;
+  currentUser.xp -= priceXP;
+
+  // aplica efeito do item
+  if(type === 'hp'){ currentUser.hp = Math.min(currentUser.maxHp, currentUser.hp + value); }
+  if(type === 'energy'){ currentUser.energy = Math.min(currentUser.maxEnergy, currentUser.energy + value); }
+  if(type === 'xp'){ currentUser.xp += value; checkLevelUp(); }
+  if(type === 'coins'){ currentUser.coins += value; }
+
+  saveCurrentUser();
+  updateProfileUI();
+  alert('Item comprado!');
+}
+
+function saveCurrentUser(){
+  let users = loadUsers();
+  users[currentUser.user] = currentUser;
+  saveUsers(users);
+}
+
+// --------------------- LEVEL/RANK ---------------------
+function checkLevelUp(){
+  while(currentUser.xp >= 2000){
+    currentUser.level += 1;
+    currentUser.xp -= 2000;
+    if(currentUser.level === 2) currentUser.rank = 'D';
+    else if(currentUser.level === 3) currentUser.rank = 'C';
+    else if(currentUser.level === 4) currentUser.rank = 'B';
+    else if(currentUser.level === 5) currentUser.rank = 'A';
+    else if(currentUser.level >= 6) currentUser.rank = 'S';
+    alert('Parabéns! Subiu de nível para ' + currentUser.level + ' e rank ' + currentUser.rank);
+  }
+}
+
+// --------------------- MISSÕES ---------------------
+const missionNames = ['Treinar com Satoru','Coletar itens','Derrotar inimigo','Explorar a cidade'];
+function showMissions(){
+  hideAllCards();
+  document.getElementById('missionCard').style.display='block';
+  const listDiv = document.getElementById('missionsList');
+  listDiv.innerHTML = '';
+  missionNames.forEach((m,i)=>{
+    let done = currentUser.missions.includes(i);
+    let btn = document.createElement('button');
+    btn.innerText = done ? 'Concluída' : 'Completar Missão';
+    btn.disabled = done;
+    btn.addEventListener('click',()=>completeMission(i));
+    let div = document.createElement('div');
+    div.className = 'flex-space';
+    div.style.marginBottom = '4px';
+    div.innerHTML = '<span>' + m + '</span>';
+    div.appendChild(btn);
+    listDiv.appendChild(div);
+  });
+}
+function completeMission(id){
+  if(!currentUser.missions.includes(id)){
+    currentUser.missions.push(id);
+    currentUser.xp += 25;
+    checkLevelUp();
+    saveCurrentUser();
+    updateProfileUI();
+    showMissions();
+  }
+}
+
+// --------------------- MINI JOGO ---------------------
+let clicksLeft = 10;
+function showMiniGame(){
+  hideAllCards();
+  document.getElementById('miniGameCard').style.display='block';
+  clicksLeft = 10;
+  document.getElementById('clicksLeft').innerText = clicksLeft;
+}
+function collectCoin(){
+  if(!currentUser){ alert('Faça login'); return; }
+  if(clicksLeft > 0){
+    currentUser.coins += 10;
+    clicksLeft--;
+    document.getElementById('clicksLeft').innerText = clicksLeft;
+    saveCurrentUser();
+    updateProfileUI();
+  } else alert('Máximo atingido hoje!');
+}
+
+// --------------------- GACHA ---------------------
+function showGacha(){
+  hideAllCards();
+  document.getElementById('gachaCard').style.display='block';
+  document.getElementById('gachaResult').innerText = '';
+}
+function gachaSpin(){
+  if(!currentUser){ alert('Faça login'); return; }
+  if(currentUser.coins < 20){ alert('Moedas insuficientes'); return; }
+  currentUser.coins -= 20;
+  const rewards = [{type:'xp',value:50},{type:'hp',value:30},{type:'energy',value:30},{type:'coins',value:20}];
+  const r = rewards[Math.floor(Math.random() * rewards.length)];
+  currentUser[r.type] += r.value;
+  saveCurrentUser();
+  updateProfileUI();
+  document.getElementById('gachaResult').innerText = `Você ganhou ${r.value} ${r.type.toUpperCase()}!`;
+}
+
+// --------------------- CHAT ---------------------
+function showChat(){
+  hideAllCards();
+  document.getElementById('chatCard').style.display='block';
+  loadChat();
+}
+
+function loadChat(){
+  const chatBox = document.getElementById('chatBox');
+  const msgs = JSON.parse(localStorage.getItem('chat_global') || '[]');
+  chatBox.innerHTML = '';
+  msgs.forEach(m=>{
+    const div = document.createElement('div');
+    div.className = 'message ' + (m.user === currentUser.user ? 'self' : 'other');
+    div.innerHTML = `<b>${m.user}</b><br>${escapeHtml(m.text)}<br><span class="small">${m.time}</span>`;
+    chatBox.appendChild(div);
+  });
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function sendMsg(){
+  if(!currentUser){ alert('Faça login'); return; }
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if(!text) return;
+  const msgs = JSON.parse(localStorage.getItem('chat_global') || '[]');
+  const time = new Date().toLocaleTimeString();
+  msgs.push({ user: currentUser.user, text, time });
+  localStorage.setItem('chat_global', JSON.stringify(msgs));
+  input.value = '';
+  loadChat();
+}
+
+// small helper to avoid injecting HTML from messages
+function escapeHtml(str){
+  return str.replace(/[&<>"'`=\/]/g, function(s) {
+    return ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','/':'&#x2F;','`':'&#x60;','=':'&#x3D;'
+    })[s];
+  });
+}
+
+// --------------------- EVENTOS (vinculação segura) ---------------------
+document.getElementById('btnRegister').addEventListener('click', registerUser);
+document.getElementById('btnLogin').addEventListener('click', loginUser);
+document.getElementById('btnLogout').addEventListener('click', logoutUser);
+
+document.getElementById('btnShop').addEventListener('click', ()=>{
+  hideAllCards();
+  document.getElementById('shopCard').style.display = 'block';
+});
+document.getElementById('btnBackProfile').addEventListener('click', showProfile);
+
+document.getElementById('btnMission').addEventListener('click', showMissions);
+document.getElementById('btnBackProfile2').addEventListener('click', showProfile);
+
+document.querySelectorAll('.buyItem').forEach(b => b.addEventListener('click', buyItem));
+
+document.getElementById('btnMiniGame').addEventListener('click', showMiniGame);
+document.getElementById('btnCollectCoin').addEventListener('click', collectCoin);
+document.getElementById('btnBackProfile3').addEventListener('click', showProfile);
+
+document.getElementById('btnGacha').addEventListener('click', showGacha);
+document.getElementById('btnGachaSpin').addEventListener('click', gachaSpin);
+document.getElementById('btnBackProfile4').addEventListener('click', showProfile);
+
+document.getElementById('btnChat').addEventListener('click', showChat);
+document.getElementById('sendMsg').addEventListener('click', sendMsg);
+document.getElementById('btnBackProfile5').addEventListener('click', showProfile);
+
+// permitir Enter para enviar mensagem
+document.getElementById('chatInput').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') sendMsg();
+});
+
+// on load: mostrar login ou manter sessão se quiser (não auto-login)
+// (se quiser auto-login, pode restaurar currentUser aqui)
+hideAllCards();
+document.getElementById('loginCard').style.display = 'block';
+</script>
+</div>
+</body>
+</html>
